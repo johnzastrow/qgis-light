@@ -22,7 +22,8 @@ To run/test changes, the plugin must execute inside QGIS:
 
 - Place (or symlink) `src/qgis-light/` into the active QGIS profile's plugin
   directory so it appears as `.../python/plugins/qgis-light/`. On Windows that is
-  typically `%APPDATA%\QGIS\QGIS3\profiles\<profile>\python\plugins\`.
+  typically `%APPDATA%\QGIS\QGIS3\profiles\<profile>\python\plugins\` (QGIS 4
+  uses a `QGIS4` folder).
 - Enable "QGIS Light" in Plugins → Manage and Install Plugins.
 - After editing code, reload via the **Plugin Reloader** plugin or restart QGIS.
 - Runtime diagnostics go to the QGIS Log Messages panel under the **"QGIS Light"**
@@ -31,6 +32,18 @@ To run/test changes, the plugin must execute inside QGIS:
 Releasing a new version means bumping `version=` in `src/qgis-light/metadata.txt`.
 The plugin depends on two other QGIS plugins at runtime: **QuickMapServices** and
 **DataPlotly** (declared in `metadata.txt` and referenced from `config.json`).
+
+### Qt5 / Qt6 compatibility
+
+The plugin supports **QGIS 3.22+ and QGIS 4.x from a single codebase** — QGIS 3
+runs Qt 5 / PyQt5, QGIS 4 runs Qt 6 / PyQt6. Code changes must work on both:
+
+- Always use fully-scoped Qt enum names (`Qt.ToolBarArea.TopToolBarArea`, not
+  `Qt.TopToolBarArea`) — PyQt6 requires it and PyQt5 5.15 accepts it.
+- Route the two known API differences through the existing `QGISLightPlugin`
+  helpers: `associatedObjects()` (Qt6 renamed `QAction.associatedWidgets()`) and
+  `toEnum()` (`QgsSettings` returns Qt enums natively under Qt6 but as plain
+  integers under Qt5).
 
 ## Architecture
 
