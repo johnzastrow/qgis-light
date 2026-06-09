@@ -45,6 +45,36 @@ QGIS Light runs on QGIS 3.22 or later, including QGIS 4. A single codebase
 supports both the Qt 5 (QGIS 3) and Qt 6 (QGIS 4) builds.
 
 
+## Requirements
+
+QGIS Light reuses functionality from two other plugins, which the plugin
+manager installs automatically as dependencies:
+
+- [DataPlotly](https://plugins.qgis.org/plugins/DataPlotly/)
+- [NextGIS QuickMapServices](https://plugins.qgis.org/plugins/quick_map_services/)
+
+> [!IMPORTANT]
+> On QGIS 4 (Qt 6), DataPlotly needs the **Qt WebEngine Python bindings**, which
+> are *not* always installed with QGIS — especially on Linux. If they are
+> missing, DataPlotly fails to load with
+> `ModuleNotFoundError: No module named 'PyQt6.QtWebEngineWidgets'`, and the
+> charting button is absent from the simplified interface. QGIS Light detects
+> this on startup and shows a message telling you what to install.
+>
+> To install the bindings:
+>
+> - **Debian / Ubuntu:** `sudo apt install python3-pyqt6.qtwebengine`
+> - **Fedora:** `sudo dnf install python3-pyqt6-webengine`
+> - **Arch:** `sudo pacman -S python-pyqt6-webengine`
+> - **Windows / macOS (official QGIS installers):** the bindings are bundled, so
+>   no extra step is normally required.
+>
+> Restart QGIS after installing them.
+>
+> On QGIS 3 (Qt 5) the equivalent package is the PyQt5 WebEngine binding (e.g.
+> `python3-pyqt5.qtwebengine` on Debian/Ubuntu).
+
+
 ## How to simplify the QGIS interface?
 
 > [!NOTE]

@@ -44,6 +44,13 @@ class QGISLightPlugin:
         "right": Qt.DockWidgetArea.RightDockWidgetArea,
     }
 
+    # Required plugins, keyed by package (folder) name and mapped to the
+    # display name used in the plugin_dependencies entry of metadata.txt.
+    _dependencies = {
+        "DataPlotly": "Data Plotly",
+        "quick_map_services": "NextGIS QuickMapServices",
+    }
+
     def __init__(self, iface: QgisInterface):
         """Initializes the plugin.
 
@@ -547,6 +554,56 @@ class QGISLightPlugin:
             if not state:
                 widget.hide()
 
+    def checkDependencies(self):
+        """Warns the user if required plugins failed to load.
+
+        QGIS resolves plugin_dependencies by installing the listed plugins,
+        but it does not install the operating-system packages those plugins
+        need. On fresh QGIS 4 / Linux installs this commonly leaves DataPlotly
+        installed yet unable to load, because the Qt WebEngine Python bindings
+        (PyQt6.QtWebEngineWidgets) are not present. Without this check the only
+        symptom is a missing toolbar button and a cryptic traceback in the
+        Python error dialog, which is opaque to the non-technical users this
+        plugin targets. Surface a clear, actionable message instead.
+        """
+        from qgis.utils import active_plugins
+
+        missing = [
+            title
+            for package, title in self._dependencies.items()
+            if package not in active_plugins
+        ]
+        if not missing:
+            return
+
+        self.log(f"Required plugin(s) not loaded: {', '.join(missing)}.", "warning")
+
+        # The usual root cause on fresh QGIS 4 / Linux installs: DataPlotly
+        # cannot import the Qt WebEngine bindings. Detect it so we can give a
+        # precise remedy rather than a generic "plugin missing" notice.
+        try:
+            from qgis.PyQt import QtWebEngineWidgets  # noqa: F401
+        except ImportError:
+            self.log(
+                "QtWebEngineWidgets could not be imported; the Qt WebEngine "
+                "Python bindings are not installed.",
+                "warning",
+            )
+            self.message(
+                "QGIS Light: the Qt WebEngine bindings required by DataPlotly "
+                "are missing. Install them (on Debian/Ubuntu: "
+                "'sudo apt install python3-pyqt6.qtwebengine') and restart QGIS "
+                "for the full simplified interface.",
+                "warning",
+            )
+        else:
+            self.message(
+                "QGIS Light: required plugin(s) not active: "
+                f"{', '.join(missing)}. Install and enable them, then restart "
+                "QGIS for the full simplified interface.",
+                "warning",
+            )
+
     def refresh(self):
         """Refreshes simplifications."""
         # Get enabled flag
@@ -567,6 +624,11 @@ class QGISLightPlugin:
         # This is required to have access to the final states of toolbars
         # and panels as modified by loaded plugins.
         self.mainwindow.initializationCompleted.connect(self.refresh)
+
+        # Warn once, after all plugins have loaded, if a required dependency
+        # plugin failed to load (e.g. DataPlotly missing its WebEngine
+        # bindings on a fresh QGIS 4 / Linux install).
+        self.mainwindow.initializationCompleted.connect(self.checkDependencies)
 
         # Connect to readProject signal to refresh simplifications
         QgsProject.instance().readProject.connect(self.refresh)
